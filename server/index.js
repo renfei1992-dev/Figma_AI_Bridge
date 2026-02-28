@@ -114,13 +114,8 @@ server.tool(
   },
   async ({ nodeIds }) => {
     try {
-      const results = await Promise.all(
-        nodeIds.map(async (nodeId) => {
-          const result = await sendCommandToFigma("get_node_info", { nodeId });
-          return { nodeId, info: result };
-        })
-      );
-      return { content: [{ type: "text", text: JSON.stringify(results.map((r) => filterFigmaNode(r.info))) }] };
+      const result = await sendCommandToFigma("get_nodes_info", { nodeIds }, 60000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
     } catch (error) {
       return { content: [{ type: "text", text: `Error getting nodes info: ${error instanceof Error ? error.message : String(error)}` }] };
     }
@@ -951,6 +946,299 @@ server.tool(
       return { content: [{ type: "text", text: `Successfully joined channel: ${channel}` }] };
     } catch (error) {
       return { content: [{ type: "text", text: `Error joining channel: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+// ===========================================================================
+// TOOLS — Page & structure management
+// ===========================================================================
+
+server.tool(
+  "rename_node",
+  "Rename a node in Figma",
+  {
+    nodeId: z.string().describe("The ID of the node to rename"),
+    name: z.string().describe("The new name for the node"),
+  },
+  async ({ nodeId, name }) => {
+    try {
+      const result = await sendCommandToFigma("rename_node", { nodeId, name });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error renaming node: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "list_pages",
+  "List all pages in the current Figma document",
+  {},
+  async () => {
+    try {
+      const result = await sendCommandToFigma("list_pages");
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error listing pages: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "create_page",
+  "Create a new page in the Figma document",
+  {
+    name: z.string().describe("Name for the new page"),
+  },
+  async ({ name }) => {
+    try {
+      const result = await sendCommandToFigma("create_page", { name });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error creating page: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "set_current_page",
+  "Switch to a specific page in the Figma document",
+  {
+    pageId: z.string().describe("The ID of the page to switch to"),
+  },
+  async ({ pageId }) => {
+    try {
+      const result = await sendCommandToFigma("set_current_page", { pageId });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error setting current page: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "set_visibility",
+  "Show or hide a node in Figma",
+  {
+    nodeId: z.string().describe("The ID of the node"),
+    visible: z.boolean().describe("Whether the node should be visible"),
+  },
+  async ({ nodeId, visible }) => {
+    try {
+      const result = await sendCommandToFigma("set_visibility", { nodeId, visible });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error setting visibility: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "set_opacity",
+  "Set the opacity of a node in Figma",
+  {
+    nodeId: z.string().describe("The ID of the node"),
+    opacity: z.number().min(0).max(1).describe("Opacity value between 0 and 1"),
+  },
+  async ({ nodeId, opacity }) => {
+    try {
+      const result = await sendCommandToFigma("set_opacity", { nodeId, opacity });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error setting opacity: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "group_nodes",
+  "Group multiple nodes together in Figma",
+  {
+    nodeIds: z.array(z.string()).describe("Array of node IDs to group"),
+    parentId: z.string().optional().describe("Optional parent frame ID"),
+  },
+  async ({ nodeIds, parentId }) => {
+    try {
+      const result = await sendCommandToFigma("group_nodes", { nodeIds, parentId });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error grouping nodes: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "ungroup_nodes",
+  "Ungroup a group node in Figma, moving children to its parent",
+  {
+    nodeId: z.string().describe("The ID of the group node to ungroup"),
+  },
+  async ({ nodeId }) => {
+    try {
+      const result = await sendCommandToFigma("ungroup_nodes", { nodeId });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error ungrouping nodes: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "reparent_node",
+  "Move a node to a new parent frame in Figma",
+  {
+    nodeId: z.string().describe("The ID of the node to move"),
+    newParentId: z.string().describe("The ID of the new parent node"),
+    index: z.number().optional().describe("Optional insertion index within the new parent"),
+  },
+  async ({ nodeId, newParentId, index }) => {
+    try {
+      const result = await sendCommandToFigma("reparent_node", { nodeId, newParentId, index });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error reparenting node: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "reorder_node",
+  "Change the z-order of a node within its parent (bring forward, send back, etc.)",
+  {
+    nodeId: z.string().describe("The ID of the node to reorder"),
+    index: z.number().describe("The new index position within the parent"),
+  },
+  async ({ nodeId, index }) => {
+    try {
+      const result = await sendCommandToFigma("reorder_node", { nodeId, index });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error reordering node: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "create_section",
+  "Create a section frame in Figma (for organizing related content)",
+  {
+    name: z.string().describe("Name for the section"),
+    x: z.number().optional().describe("X position"),
+    y: z.number().optional().describe("Y position"),
+    width: z.number().optional().describe("Section width"),
+    height: z.number().optional().describe("Section height"),
+  },
+  async (params) => {
+    try {
+      const result = await sendCommandToFigma("create_section", params);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error creating section: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+// ===========================================================================
+// TOOLS — Design token variables
+// ===========================================================================
+
+server.tool(
+  "scan_bound_variables",
+  "Scan a node tree for all bound design token variables",
+  {
+    nodeId: z.string().describe("Root node ID to scan from"),
+  },
+  async ({ nodeId }) => {
+    try {
+      const result = await sendCommandToFigma("scan_bound_variables", { nodeId }, 30000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error scanning bound variables: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "collect_bound_variables",
+  "Collect and aggregate all bound design token variables across a node tree with their resolved values",
+  {
+    nodeId: z.string().describe("Root node ID to collect from"),
+  },
+  async ({ nodeId }) => {
+    try {
+      const result = await sendCommandToFigma("collect_bound_variables", { nodeId }, 60000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error collecting bound variables: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "get_bound_variables",
+  "Get variables bound to a specific node",
+  {
+    nodeId: z.string().describe("The node ID to check"),
+  },
+  async ({ nodeId }) => {
+    try {
+      const result = await sendCommandToFigma("get_bound_variables", { nodeId });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error getting bound variables: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "resolve_variable",
+  "Resolve a Figma variable by ID to get its current value",
+  {
+    variableId: z.string().describe("The variable ID to resolve"),
+  },
+  async ({ variableId }) => {
+    try {
+      const result = await sendCommandToFigma("resolve_variable", { variableId });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error resolving variable: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "bind_variable_to_fill",
+  "Bind a design token variable to a node's fill color",
+  {
+    nodeId: z.string().describe("The node ID"),
+    variableId: z.string().describe("The variable ID to bind"),
+    index: z.number().optional().describe("Fill index (default 0)"),
+  },
+  async ({ nodeId, variableId, index }) => {
+    try {
+      const result = await sendCommandToFigma("bind_variable_to_fill", { nodeId, variableId, index: index ?? 0 });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error binding variable to fill: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "bind_variable_to_stroke",
+  "Bind a design token variable to a node's stroke color",
+  {
+    nodeId: z.string().describe("The node ID"),
+    variableId: z.string().describe("The variable ID to bind"),
+    index: z.number().optional().describe("Stroke index (default 0)"),
+  },
+  async ({ nodeId, variableId, index }) => {
+    try {
+      const result = await sendCommandToFigma("bind_variable_to_stroke", { nodeId, variableId, index: index ?? 0 });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error binding variable to stroke: ${error instanceof Error ? error.message : String(error)}` }] };
     }
   }
 );

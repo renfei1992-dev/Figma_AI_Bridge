@@ -11,7 +11,7 @@ AI Assistant  ←stdio→  MCP Server (Node.js)  ←WebSocket→  Relay (port 30
 | Component | Location | Purpose |
 |-----------|----------|---------|
 | **Figma Plugin** | `plugin/` | Runs inside Figma, executes commands via `figma.*` APIs |
-| **MCP Server** | `server/` | Defines MCP tools, manages WebSocket relay on port 3055 |
+| **MCP Server** | `server/` | Defines MCP tools, connects to WebSocket relay on port 3055 |
 | **VS Code Config** | `.vscode/mcp.json` | Registers the MCP server with VS Code |
 | **Helper Scripts** | `scripts/` | CLI utilities for batch operations |
 
@@ -73,6 +73,7 @@ To use it globally (in any project), add to `~/Library/Application Support/Code/
 | `get_instance_overrides` | Get override properties from a component instance |
 | `get_reactions` | Get prototyping reactions from nodes |
 | `get_component_properties` | Get all variant/boolean/text properties from a component instance |
+| `list_pages` | List all pages in the document |
 
 ### Creating
 
@@ -83,6 +84,8 @@ To use it globally (in any project), add to `~/Library/Application Support/Code/
 | `create_text` | Create a text element |
 | `create_component_instance` | Create an instance of a component |
 | `clone_node` | Clone an existing node |
+| `create_section` | Create a section frame for organizing content |
+| `create_page` | Create a new page in the document |
 
 ### Editing
 
@@ -104,6 +107,11 @@ To use it globally (in any project), add to `~/Library/Application Support/Code/
 | `set_component_properties` | Switch component variant properties (Type, Size, etc.) |
 | `move_node` | Move a node to a new position |
 | `resize_node` | Resize a node |
+| `rename_node` | Rename a node |
+| `set_visibility` | Show or hide a node |
+| `set_opacity` | Set node opacity |
+| `reparent_node` | Move a node to a new parent frame |
+| `reorder_node` | Change z-order of a node within its parent |
 
 ### Other
 
@@ -116,9 +124,32 @@ To use it globally (in any project), add to `~/Library/Application Support/Code/
 | `scan_nodes_by_types` | Scan for nodes of specific types |
 | `set_focus` | Focus viewport on a node |
 | `set_selections` | Set selection to specific nodes |
+| `set_current_page` | Switch to a specific page |
 | `set_default_connector` | Set default connector for FigJam |
 | `create_connections` | Create connector lines between nodes |
+| `group_nodes` | Group multiple nodes together |
+| `ungroup_nodes` | Ungroup a group node |
 | `join_channel` | Switch to a different WebSocket channel (auto-joined by default) |
+
+### Design Skills
+
+| Tool | Description |
+|------|-------------|
+| `create_slide` | Create a single presentation slide (title, content, visual, statement, columns, comparison, numbered) |
+| `batch_slides` | Create multiple slides in one call — faster than creating individually |
+| `create_doc_page` | Build a structured documentation page with sections, tables, and columns |
+| `create_workflow_diagram` | Build a flowchart/process diagram with shapes, arrows, and auto-layout |
+| `get_canvas_bounds` | Get bounding box of all top-level content to avoid overlap |
+
+### Design Token Variables
+
+| Tool | Description |
+|------|-------------|
+| `scan_bound_variables` | Scan a node tree for all bound design token variables |\n| `collect_bound_variables` | Collect and aggregate all bound variables with resolved values |
+| `get_bound_variables` | Get variables bound to a specific node |
+| `resolve_variable` | Resolve a variable by ID to get its current value |
+| `bind_variable_to_fill` | Bind a design token variable to a node's fill color |
+| `bind_variable_to_stroke` | Bind a design token variable to a node's stroke color |
 
 ## Helper Scripts
 

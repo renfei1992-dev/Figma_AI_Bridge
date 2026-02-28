@@ -2,3 +2,20 @@ node_modules/
 *.bak
 .DS_Store
 *.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Temp files
+/tmp/
+*.tmp
+
+# OS
+Thumbs.db
