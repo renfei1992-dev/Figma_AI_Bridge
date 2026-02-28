@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "setup": "cd server && npm install",
+    "relay": "node server/relay.js",
     "start": "node server/index.js",
     "postinstall": "cd server && npm install"
   },

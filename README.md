@@ -21,7 +21,7 @@ AI Assistant  ←stdio→  MCP Server (Node.js)  ←WebSocket→  Relay (port 30
 
 ```bash
 git clone https://github.com/renfei1992-dev/Figma_AI_Bridge.git
-cd figma-ai-bridge
+cd Figma_AI_Bridge
 npm run setup
 ```
 
@@ -51,8 +51,13 @@ To use it globally (in any project), add to `~/Library/Application Support/Code/
 
 ### 4. Each Session
 
-1. **Run the plugin in Figma** — Plugins → Development → "Figma AI Bridge" → click **Connect**
-2. **Start designing** — both the plugin and MCP server auto-join the same channel (`auto`), so you can immediately give design commands to Copilot
+1. **Start the relay server** — open a terminal and run:
+   ```bash
+   npm run relay
+   ```
+   Leave it running. The relay forwards messages between VS Code and Figma on port 3055.
+2. **Run the plugin in Figma** — Plugins → Development → "Figma AI Bridge" → click **Connect**
+3. **Start designing** — both the plugin and MCP server auto-join the same channel (`auto`), so you can immediately give design commands to Copilot
 
 > **Tip:** If you need multiple instances or custom channels, use the `join_channel` tool to switch.
 
@@ -190,7 +195,8 @@ figma-ai-bridge/
 │   └── ui.html            # Plugin UI (WebSocket bridge)
 ├── server/
 │   ├── package.json       # Server dependencies
-│   └── index.js           # MCP server + WebSocket relay
+│   ├── index.js           # MCP server (stdio transport, connects to relay)
+│   └── relay.js           # WebSocket relay server (port 3055)
 ├── scripts/
 │   ├── figma_cmd.mjs      # CLI: send single command
 │   └── figma_bind_batch.mjs  # CLI: batch variable binding
