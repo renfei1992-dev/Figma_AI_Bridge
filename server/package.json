@@ -1,0 +1,19 @@
+{
+  "name": "figma-ai-bridge-server",
+  "version": "1.0.0",
+  "description": "MCP server for Figma AI Bridge — lets AI assistants control Figma via WebSocket relay",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "figma-ai-bridge": "index.js"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.13.1",
+    "uuid": "^11.1.0",
+    "ws": "^8.18.0",
+    "zod": "^3.22.4"
+  }
+}

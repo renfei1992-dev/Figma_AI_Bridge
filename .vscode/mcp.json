@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "figma-ai-bridge": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/server/index.js"
+      ]
+    }
+  }
+}

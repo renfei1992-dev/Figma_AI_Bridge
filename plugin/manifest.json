@@ -1,0 +1,15 @@
+{
+  "name": "Figma AI Bridge",
+  "id": "figma-ai-bridge",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "capabilities": [],
+  "enableProposedApi": false,
+  "editorType": ["figma", "figjam"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["*"],
+    "reasoning": "WebSocket relay connection for MCP bridge"
+  }
+}

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Figma AI Bridge</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        padding: 16px;
+        color: #c8c8c8;
+        background: #2c2c2c;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      /* ---- Status indicator ---- */
+      .status-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        transition: background-color 0.3s;
+      }
+      .dot.off  { background: #ff5c5c; }
+      .dot.on   { background: #30d158; }
+      .dot.wait { background: #ffd60a; }
+
+      .status-text {
+        font-size: 12px;
+        color: #999;
+      }
+      .status-text.on { color: #aaa; }
+
+      /* ---- Button ---- */
+      .btn {
+        display: block;
+        width: 100%;
+        padding: 8px 0;
+        border: none;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s, opacity 0.15s;
+      }
+      .btn:active { opacity: 0.85; }
+      .btn-primary   { background: #0d99ff; color: #fff; }
+      .btn-primary:hover { background: #0b87e0; }
+      .btn-secondary { background: #3c3c3c; color: #c8c8c8; }
+      .btn-secondary:hover { background: #484848; }
+
+      /* ---- Advanced toggle ---- */
+      .advanced-toggle {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 14px;
+        cursor: pointer;
+        color: #666;
+        font-size: 11px;
+        user-select: none;
+      }
+      .advanced-toggle:hover { color: #999; }
+      .advanced-toggle svg {
+        transition: transform 0.2s;
+      }
+      .advanced-toggle.open svg {
+        transform: rotate(90deg);
+      }
+      .advanced-panel {
+        display: none;
+        margin-top: 8px;
+      }
+      .advanced-panel.open { display: block; }
+
+      .field-label {
+        display: block;
+        font-size: 11px;
+        color: #666;
+        margin-bottom: 4px;
+      }
+      .field-input {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid #3c3c3c;
+        border-radius: 4px;
+        background: #1e1e1e;
+        color: #c8c8c8;
+        font-size: 12px;
+        outline: none;
+      }
+      .field-input:focus { border-color: #0d99ff; }
+
+      /* ---- Progress bar ---- */
+      .progress-wrap {
+        display: none;
+        margin-top: 14px;
+      }
+      .progress-wrap.visible { display: block; }
+
+      .progress-label {
+        font-size: 11px;
+        color: #888;
+        margin-bottom: 4px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .progress-track {
+        width: 100%;
+        height: 4px;
+        background: #3c3c3c;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: #0d99ff;
+        border-radius: 2px;
+        transition: width 0.3s;
+      }
+      .progress-fill.done  { background: #30d158; }
+      .progress-fill.error { background: #ff5c5c; }
+
+      /* ---- Footer ---- */
+      .footer {
+        margin-top: 20px;
+        padding-top: 12px;
+        border-top: 1px solid #3c3c3c;
+        font-size: 11px;
+        color: #555;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .footer a {
+        color: #0d99ff;
+        text-decoration: none;
+      }
+      .footer a:hover { text-decoration: underline; }
+
+      .hidden { display: none; }
+    </style>
+  </head>
+
+  <body>
+    <!-- Status -->
+    <div class="status-row">
+      <div id="dot" class="dot off"></div>
+      <span id="status-text" class="status-text">Not connected</span>
+    </div>
+
+    <!-- Connect / Disconnect -->
+    <button id="btn-connect" class="btn btn-primary">Connect</button>
+
+    <!-- Advanced settings -->
+    <div id="advanced-toggle" class="advanced-toggle">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><polygon points="3,1 8,5 3,9"/></svg>
+      <span>Advanced</span>
+    </div>
+    <div id="advanced-panel" class="advanced-panel">
+      <label class="field-label" for="port">Port</label>
+      <input id="port" class="field-input" type="number" value="3055" min="1024" max="65535" />
+    </div>
+
+    <!-- Progress (shown only during batch ops) -->
+    <div id="progress-wrap" class="progress-wrap">
+      <div class="progress-label">
+        <span id="progress-message">Working...</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <span>v1.0.0</span>
+      <a onclick="window.open('https://github.com/nicepkg/figma-ai-bridge','_blank')">GitHub</a>
+    </div>
+
+    <script>
+      // --------------- State ---------------
+      const state = {
+        connected: false,
+        socket: null,
+        serverPort: 3055,
+        pendingRequests: new Map(),
+        channel: null,
+      };
+
+      // --------------- DOM refs ---------------
+      const dot          = document.getElementById("dot");
+      const statusText   = document.getElementById("status-text");
+      const connectBtn   = document.getElementById("btn-connect");
+      const portInput    = document.getElementById("port");
+      const advToggle    = document.getElementById("advanced-toggle");
+      const advPanel     = document.getElementById("advanced-panel");
+      const progressWrap = document.getElementById("progress-wrap");
+      const progressFill = document.getElementById("progress-fill");
+      const progressMsg  = document.getElementById("progress-message");
+      const progressPct  = document.getElementById("progress-pct");
+
+      // --------------- UI helpers ---------------
+      function setStatus(dotClass, text) {
+        dot.className = "dot " + dotClass;
+        statusText.textContent = text;
+        statusText.className = "status-text" + (dotClass === "on" ? " on" : "");
+      }
+
+      function updateUI() {
+        if (state.connected) {
+          setStatus("on", "Connected — ready for AI commands");
+          connectBtn.textContent = "Disconnect";
+          connectBtn.className = "btn btn-secondary";
+          portInput.disabled = true;
+        } else {
+          setStatus("off", "Not connected");
+          connectBtn.textContent = "Connect";
+          connectBtn.className = "btn btn-primary";
+          portInput.disabled = false;
+        }
+      }
+
+      // --------------- Connection ---------------
+      function connectToServer(port) {
+        if (state.connected && state.socket) return;
+        state.serverPort = port;
+        setStatus("wait", "Connecting...");
+
+        state.socket = new WebSocket("ws://localhost:" + port);
+
+        state.socket.onopen = function () {
+          var ch = "auto";
+          state.channel = ch;
+          state.socket.send(JSON.stringify({ type: "join", channel: ch }));
+        };
+
+        state.socket.onmessage = function (event) {
+          try {
+            var data = JSON.parse(event.data);
+
+            if (data.type === "system") {
+              if (data.message && data.message.result) {
+                state.connected = true;
+                state.channel = data.channel || state.channel;
+                updateUI();
+                parent.postMessage({
+                  pluginMessage: {
+                    type: "notify",
+                    message: "Connected to MCP server in channel: " + state.channel,
+                  },
+                }, "*");
+              }
+            } else if (data.type === "error") {
+              setStatus("off", "Error: " + data.message);
+              state.socket.close();
+            }
+
+            handleSocketMessage(data);
+          } catch (e) {
+            console.error("Parse error:", e);
+          }
+        };
+
+        state.socket.onclose = function () {
+          state.connected = false;
+          state.socket = null;
+          updateUI();
+        };
+
+        state.socket.onerror = function () {
+          setStatus("off", "Connection failed");
+          state.connected = false;
+          state.socket = null;
+        };
+      }
+
+      function disconnectFromServer() {
+        if (state.socket) {
+          state.socket.close();
+          state.socket = null;
+        }
+        state.connected = false;
+        updateUI();
+      }
+
+      // --------------- Message handling ---------------
+      function handleSocketMessage(payload) {
+        var data = payload.message;
+        if (!data) return;
+
+        if (data.id && state.pendingRequests.has(data.id)) {
+          var req = state.pendingRequests.get(data.id);
+          state.pendingRequests.delete(data.id);
+          data.error ? req.reject(new Error(data.error)) : req.resolve(data.result);
+          return;
+        }
+
+        if (data.command) {
+          try {
+            parent.postMessage({
+              pluginMessage: {
+                type: "execute-command",
+                id: data.id,
+                command: data.command,
+                params: data.params,
+              },
+            }, "*");
+          } catch (e) {
+            sendErrorResponse(data.id, e.message || "Error executing command");
+          }
+        }
+      }
+
+      function sendCommand(command, params) {
+        return new Promise(function (resolve, reject) {
+          if (!state.connected || !state.socket) {
+            reject(new Error("Not connected"));
+            return;
+          }
+          var id = generateId();
+          state.pendingRequests.set(id, { resolve: resolve, reject: reject });
+          state.socket.send(JSON.stringify({
+            id: id, type: "message", channel: state.channel,
+            message: { id: id, command: command, params: params },
+          }));
+          setTimeout(function () {
+            if (state.pendingRequests.has(id)) {
+              state.pendingRequests.delete(id);
+              reject(new Error("Request timed out"));
+            }
+          }, 30000);
+        });
+      }
+
+      function sendSuccessResponse(id, result) {
+        if (!state.connected || !state.socket) return;
+        state.socket.send(JSON.stringify({
+          id: id, type: "message", channel: state.channel,
+          message: { id: id, result: result },
+        }));
+      }
+
+      function sendErrorResponse(id, errorMessage) {
+        if (!state.connected || !state.socket) return;
+        state.socket.send(JSON.stringify({
+          id: id, type: "message", channel: state.channel,
+          message: { id: id, error: errorMessage, result: {} },
+        }));
+      }
+
+      function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+      }
+
+      // --------------- Progress ---------------
+      function updateProgressUI(d) {
+        progressWrap.classList.add("visible");
+        var pct = d.progress || 0;
+        progressFill.style.width = pct + "%";
+        progressPct.textContent = pct + "%";
+        progressMsg.textContent = d.message || "Working...";
+
+        progressFill.className = "progress-fill";
+        if (d.status === "completed") {
+          progressFill.classList.add("done");
+          setTimeout(function () { progressWrap.classList.remove("visible"); }, 4000);
+        } else if (d.status === "error") {
+          progressFill.classList.add("error");
+        }
+      }
+
+      function sendProgressUpdateToServer(d) {
+        if (!state.connected || !state.socket) return;
+        state.socket.send(JSON.stringify({
+          id: d.commandId, type: "progress_update", channel: state.channel,
+          message: { id: d.commandId, type: "progress_update", data: d },
+        }));
+      }
+
+      // --------------- Events ---------------
+      connectBtn.addEventListener("click", function () {
+        if (state.connected) {
+          disconnectFromServer();
+        } else {
+          var port = parseInt(portInput.value, 10) || 3055;
+          connectToServer(port);
+        }
+      });
+
+      advToggle.addEventListener("click", function () {
+        advToggle.classList.toggle("open");
+        advPanel.classList.toggle("open");
+      });
+
+      // Messages from plugin code.js
+      window.onmessage = function (event) {
+        var msg = event.data.pluginMessage;
+        if (!msg) return;
+
+        switch (msg.type) {
+          case "connection-status":
+            state.connected = msg.connected;
+            updateUI();
+            break;
+          case "auto-connect":
+          case "auto-disconnect":
+            connectBtn.click();
+            break;
+          case "command-result":
+            sendSuccessResponse(msg.id, msg.result);
+            break;
+          case "command-error":
+            sendErrorResponse(msg.id, msg.error);
+            break;
+          case "command_progress":
+            updateProgressUI(msg);
+            sendProgressUpdateToServer(msg);
+            break;
+        }
+      };
+    </script>
+  </body>
+</html>
