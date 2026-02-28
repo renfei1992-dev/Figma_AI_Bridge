@@ -13,7 +13,7 @@ Build a structured documentation page in Figma using a standard layout format. *
 
 ## Prerequisites
 
-- **figma-bridge plugin** running in Figma and connected
+- **figma-ai-bridge plugin** running in Figma and connected
 - The `create_doc_page` command registered in `code.js`
 - Helper: `scripts/figma_cmd.mjs <channel> create_doc_page '<paramsJSON>'`
 

@@ -275,6 +275,8 @@ async function handleCommand(command, params) {
       return await createDocPage(params);
     case "create_slide":
       return await createSlide(params);
+    case "batch_slides":
+      return await batchSlides(params);
     case "create_workflow_diagram":
       return await createWorkflowDiagram(params);
     case "get_canvas_bounds":
@@ -800,6 +802,53 @@ async function createSlide(params) {
 
     return { id: slide.id, name: slide.name, type: "content", width: SLIDE_W, height: SLIDE_H };
   }
+}
+
+// ── Batch-create multiple slides in one call ─────────────────────────
+async function batchSlides(params) {
+  const { slides = [] } = params || {};
+  if (!Array.isArray(slides) || slides.length === 0) {
+    throw new Error("batch_slides requires a 'slides' array with at least one slide definition");
+  }
+
+  // Auto-position: find existing content bounds on the page
+  await figma.currentPage.loadAsync();
+  const children = figma.currentPage.children;
+  let offsetY = 0;
+  if (children.length > 0) {
+    let maxY = -Infinity;
+    for (const child of children) {
+      const b = child.absoluteBoundingBox || child.absoluteRenderBounds;
+      if (b && b.y + b.height > maxY) maxY = b.y + b.height;
+    }
+    if (maxY > -Infinity) offsetY = Math.round(maxY) + 200;
+  }
+
+  const results = [];
+  for (let i = 0; i < slides.length; i++) {
+    const slideDef = slides[i];
+    // Apply auto-positioning if x/y not explicitly set or are 0
+    // Default grid: slides in a row, spaced 2020px apart
+    if (slideDef.x === undefined || slideDef.x === null) {
+      slideDef.x = i * 2020;
+    }
+    if (slideDef.y === undefined || slideDef.y === null) {
+      slideDef.y = offsetY;
+    }
+    try {
+      const result = await createSlide(slideDef);
+      results.push(Object.assign({ index: i, success: true }, result));
+    } catch (err) {
+      results.push({ index: i, success: false, error: err.message || String(err) });
+    }
+  }
+
+  return {
+    totalSlides: slides.length,
+    created: results.filter(r => r.success).length,
+    failed: results.filter(r => !r.success).length,
+    slides: results,
+  };
 }
 
 // ── Create a full documentation page in one call ──────────────────────

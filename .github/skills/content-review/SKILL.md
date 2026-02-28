@@ -13,13 +13,15 @@ Review UI text in Figma designs against writing style guidelines and apply fixes
 
 ## Prerequisites
 
-- **figma-bridge plugin** running in Figma and connected
+- **figma-ai-bridge plugin** running in Figma and connected
 - Helper scripts:
   - `.github/skills/content-review/scripts/figma_text.py extract <ch> <nodeId>` — extract all text nodes
   - `.github/skills/content-review/scripts/figma_text.py apply <ch> <changes.json>` — apply text changes
   - `scripts/figma_cmd.mjs` for WebSocket commands
 
 ## Workflow — Do This Quickly
+
+**Run all commands directly without asking for permission.** Only pause for user approval when presenting the proposed text changes (step 3).
 
 ### 1. Extract text from Figma
 

@@ -13,7 +13,7 @@ Scan Figma frames for WCAG 2.2 accessibility violations and annotate issues dire
 
 ## Prerequisites
 
-- **figma-bridge plugin** running in Figma and connected
+- **figma-ai-bridge plugin** running in Figma and connected
 - Helper scripts:
   - `scripts/figma_cmd.mjs <channel> <command> [paramsJSON]` — single command
   - `.github/skills/a11y-audit/scripts/a11y_check.py` — offline analysis

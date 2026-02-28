@@ -956,6 +956,175 @@ server.tool(
 );
 
 // ===========================================================================
+// TOOLS — Skill-specific commands
+// ===========================================================================
+
+server.tool(
+  "get_canvas_bounds",
+  "Get the bounding box of all top-level children on the current Figma page. Use to find where existing content is so you can place new content without overlap.",
+  {},
+  async () => {
+    try {
+      const result = await sendCommandToFigma("get_canvas_bounds", {}, 15000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error getting canvas bounds: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "create_slide",
+  "Create a single presentation slide in Figma. Supports types: title, content, visual, statement, columns, comparison, numbered.",
+  {
+    type: z.enum(["title", "content", "visual", "statement", "columns", "comparison", "numbered"]).describe("Slide layout type"),
+    title: z.string().optional().describe("Slide title"),
+    header: z.string().optional().describe("Small header text (deck title)"),
+    body: z.string().optional().describe("Body text for content/visual slides"),
+    statement: z.string().optional().describe("Large statement text for statement slides"),
+    points: z.array(z.object({
+      heading: z.string(),
+      description: z.string(),
+    })).optional().describe("Key points for content slides"),
+    columns: z.array(z.object({
+      text: z.string(),
+    })).optional().describe("Column text blocks for columns slides"),
+    headers: z.array(z.string()).optional().describe("Table column headers for comparison slides"),
+    rows: z.array(z.array(z.string())).optional().describe("Table rows for comparison slides"),
+    items: z.array(z.object({
+      text: z.string(),
+      detail: z.string().optional(),
+    })).optional().describe("Numbered items for numbered slides"),
+    templateNodeId: z.string().optional().describe("Node ID to clone for title slides"),
+    imageNodeId: z.string().optional().describe("Node ID to clone as visual for visual slides"),
+    x: z.number().optional().describe("X position on canvas"),
+    y: z.number().optional().describe("Y position on canvas"),
+  },
+  async (params) => {
+    try {
+      const result = await sendCommandToFigma("create_slide", params, 60000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error creating slide: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "create_doc_page",
+  "Create a structured documentation page in Figma with title, sections (body text, columns, or tables), and separators. One command builds the entire page.",
+  {
+    title: z.string().describe("Document title"),
+    width: z.number().optional().describe("Page width in pixels (default 1600)"),
+    x: z.number().optional().describe("X position on canvas"),
+    y: z.number().optional().describe("Y position on canvas"),
+    sections: z.array(z.object({
+      heading: z.string().describe("Section heading"),
+      body: z.string().optional().describe("Paragraph text with line breaks"),
+      columns: z.array(z.object({
+        text: z.string(),
+        imageNodeId: z.string().optional(),
+      })).optional().describe("Side-by-side text columns"),
+      table: z.object({
+        headers: z.array(z.string()),
+        rows: z.array(z.array(z.string())),
+      }).optional().describe("Structured table data"),
+      imageNodeId: z.string().optional().describe("Node ID to clone as image in section"),
+    })).describe("Array of content sections"),
+  },
+  async (params) => {
+    try {
+      const result = await sendCommandToFigma("create_doc_page", params, 60000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error creating doc page: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "create_workflow_diagram",
+  "Create a workflow diagram / flowchart in Figma with shapes (start, end, process, decision, subprocess, note), arrows, labels, and automatic graph layout.",
+  {
+    title: z.string().optional().describe("Diagram title"),
+    direction: z.enum(["TB", "LR"]).optional().describe("Layout direction: top-to-bottom or left-to-right"),
+    nodes: z.array(z.object({
+      id: z.string().describe("Unique node identifier"),
+      type: z.enum(["start", "end", "process", "decision", "subprocess", "note"]).describe("Shape type"),
+      label: z.string().describe("Display text inside the shape"),
+      sublabel: z.string().optional().describe("Smaller text below the shape"),
+      x: z.number().optional().describe("Manual X position override"),
+      y: z.number().optional().describe("Manual Y position override"),
+    })).describe("Node definitions"),
+    edges: z.array(z.object({
+      from: z.string().describe("Source node id"),
+      to: z.string().describe("Target node id"),
+      label: z.string().optional().describe("Text label on the arrow"),
+    })).describe("Edge definitions"),
+    swimlanes: z.array(z.object({
+      id: z.string(),
+      label: z.string(),
+      nodeIds: z.array(z.string()),
+    })).optional().describe("Optional swimlane groupings"),
+    x: z.number().optional().describe("Canvas placement X offset"),
+    y: z.number().optional().describe("Canvas placement Y offset"),
+    spacing: z.object({
+      nodeWidth: z.number().optional(),
+      nodeHeight: z.number().optional(),
+      horizontalGap: z.number().optional(),
+      verticalGap: z.number().optional(),
+    }).optional().describe("Override default spacing"),
+  },
+  async (params) => {
+    try {
+      const result = await sendCommandToFigma("create_workflow_diagram", params, 60000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error creating workflow diagram: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+server.tool(
+  "batch_slides",
+  "Create multiple presentation slides in Figma in a single batch call. Much faster than creating slides one at a time. Each slide can be of type: title, content, visual, statement, columns, comparison, or numbered.",
+  {
+    slides: z.array(z.object({
+      type: z.enum(["title", "content", "visual", "statement", "columns", "comparison", "numbered"]).describe("Slide layout type"),
+      title: z.string().optional().describe("Slide title"),
+      header: z.string().optional().describe("Small header text (deck title)"),
+      body: z.string().optional().describe("Body text for content/visual slides"),
+      statement: z.string().optional().describe("Large statement text for statement slides"),
+      points: z.array(z.object({
+        heading: z.string(),
+        description: z.string(),
+      })).optional().describe("Key points for content slides"),
+      columns: z.array(z.object({
+        text: z.string(),
+      })).optional().describe("Column text blocks for columns slides"),
+      headers: z.array(z.string()).optional().describe("Table column headers for comparison slides"),
+      rows: z.array(z.array(z.string())).optional().describe("Table rows for comparison slides"),
+      items: z.array(z.object({
+        text: z.string(),
+        detail: z.string().optional(),
+      })).optional().describe("Numbered items for numbered slides"),
+      templateNodeId: z.string().optional().describe("Node ID to clone for title slides"),
+      imageNodeId: z.string().optional().describe("Node ID to clone as visual for visual slides"),
+      x: z.number().optional().describe("X position (auto-calculated if omitted)"),
+      y: z.number().optional().describe("Y position (auto-calculated if omitted)"),
+    })).describe("Array of slide definitions to create"),
+  },
+  async ({ slides }) => {
+    try {
+      const result = await sendCommandToFigma("batch_slides", { slides }, 300000);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    } catch (error) {
+      return { content: [{ type: "text", text: `Error creating slides: ${error instanceof Error ? error.message : String(error)}` }] };
+    }
+  }
+);
+
+// ===========================================================================
 // PROMPTS
 // ===========================================================================
 

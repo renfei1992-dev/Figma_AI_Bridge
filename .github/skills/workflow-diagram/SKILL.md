@@ -13,7 +13,7 @@ Build workflow diagrams in Figma using the `create_workflow_diagram` command. **
 
 ## Prerequisites
 
-- **figma-bridge plugin** running in Figma and connected
+- **figma-ai-bridge plugin** running in Figma and connected
 - The `create_workflow_diagram` command registered in `code.js`
 - Helper: `scripts/figma_cmd.mjs <channel> create_workflow_diagram '<paramsJSON>'`
 

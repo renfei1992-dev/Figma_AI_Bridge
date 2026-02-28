@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // figma_cmd.mjs — Send a single command to the Figma AI Bridge plugin via WebSocket relay.
-// Usage: node figma_cmd.mjs <channel> <command> [paramsJSON]
-// Example: node figma_cmd.mjs 1234 scan_text_nodes '{"nodeId":"126:352596"}'
+// Always uses 'auto' channel. Accepts both old and new usage:
+//   node figma_cmd.mjs <command> [paramsJSON]
+//   node figma_cmd.mjs <channel> <command> [paramsJSON]   (channel arg is ignored, always 'auto')
+// Example: node figma_cmd.mjs scan_text_nodes '{"nodeId":"126:352596"}'
 
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
@@ -29,13 +31,41 @@ if (!WebSocket) {
   process.exit(1);
 }
 
-const [,, channel, command, paramsRaw] = process.argv;
-if (!channel || !command) {
-  console.error('Usage: node figma_cmd.mjs <channel> <command> [paramsJSON]');
+const [,, rawArg1, rawArg2, rawArg3] = process.argv;
+// Always use 'auto' as channel. Support both old and new usage.
+let command, paramsRaw;
+const channel = 'auto';
+if (rawArg3 !== undefined) {
+  // Old-style 3 args: figma_cmd.mjs <channel> <command> <params> — ignore channel
+  command = rawArg2;
+  paramsRaw = rawArg3;
+} else if (rawArg2 !== undefined) {
+  // 2 args: either (command, params) or old-style (channel, command)
+  if (rawArg2.startsWith('{') || rawArg2.startsWith('[')) {
+    command = rawArg1;
+    paramsRaw = rawArg2;
+  } else {
+    command = rawArg2; // old-style: rawArg1 was channel (ignored)
+  }
+} else {
+  command = rawArg1;
+}
+if (!command) {
+  console.error('Usage: node figma_cmd.mjs <command> [paramsJSON]');
   process.exit(1);
 }
 
-const params = paramsRaw ? JSON.parse(paramsRaw) : {};
+let params = {};
+if (paramsRaw) {
+  // Support both inline JSON and file path arguments
+  if (paramsRaw.startsWith('{') || paramsRaw.startsWith('[')) {
+    params = JSON.parse(paramsRaw);
+  } else {
+    // Treat as a file path — read and parse the file
+    const { readFileSync } = await import('fs');
+    params = JSON.parse(readFileSync(paramsRaw, 'utf-8'));
+  }
+}
 const id = `cmd_${Date.now()}`;
 const wsUrl = process.env.FIGMA_WS_URL || 'ws://localhost:3055';
 

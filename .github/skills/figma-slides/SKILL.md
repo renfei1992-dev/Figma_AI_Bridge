@@ -14,7 +14,7 @@ Build presentation slides in Figma. **One command per slide** via `create_slide`
 
 ## Prerequisites
 
-- **figma-bridge plugin** running in Figma and connected
+- **figma-ai-bridge plugin** running in Figma and connected
 - The `create_slide` command registered in `code.js`
 - Helper: `scripts/figma_cmd.mjs <channel> create_slide '<paramsJSON>'`
 
