@@ -2,6 +2,10 @@
 
 Let GitHub Copilot in VS Code control Figma in real-time through [MCP](https://modelcontextprotocol.io/) (Model Context Protocol).
 
+[![Demo Video](https://img.youtube.com/vi/uoL2UcXiQNQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=uoL2UcXiQNQ)
+
+▶️ **[Watch the demo on YouTube](https://www.youtube.com/watch?v=uoL2UcXiQNQ)**
+
 ## Architecture
 
 ```
