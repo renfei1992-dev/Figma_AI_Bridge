@@ -20,7 +20,7 @@ AI Assistant  ←stdio→  MCP Server (Node.js)  ←WebSocket→  Relay (port 30
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/nicepkg/figma-ai-bridge.git
+git clone https://github.com/renfei1992-dev/Figma_AI_Bridge.git
 cd figma-ai-bridge
 npm run setup
 ```
